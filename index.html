@@ -3,51 +3,92 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VAJRA (.vt) Online Compiler — By Rishav Kumar</title>
+  <title>VAJRA (.vt) Official Compiler — By Rishav Kumar</title>
   <style>
     body { font-family: monospace; background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; }
     h2 { color: #38bdf8; text-align: center; margin: 0 0 10px 0; }
-    textarea { width: 100%; height: 180px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 10px; font-size: 14px; border-radius: 8px; box-sizing: border-box; }
+    textarea { width: 100%; height: 190px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 10px; font-size: 14px; border-radius: 8px; box-sizing: border-box; }
     button { width: 100%; padding: 12px; background: #22c55e; color: #052e16; font-weight: bold; font-size: 16px; border: none; border-radius: 8px; margin-top: 8px; cursor: pointer; }
     #out { background: #020617; border: 1px solid #1e293b; padding: 12px; border-radius: 8px; margin-top: 10px; min-height: 90px; color: #4ade80; white-space: pre-wrap; }
   </style>
 </head>
 <body>
   <h2>VAJRA (.vt) Official Compiler</h2>
-  <textarea id="code">$ VAJRA Online Compiler
-keep a = 15
-keep b = 25
-keep total = a + b
-out -> <<Welcome to VAJRA Compiler!>>
+  <textarea id="code">$ VAJRA Full Web Compiler
+keep num1 = ask<<Enter first number>>
+keep num2 = ask<<Enter second number>>
+keep total = num1 + num2
+out -> <<Total Answer:>>
 out -> total</textarea>
   <button onclick="runCode()">▶ Run VAJRA Code</button>
   <div id="out">Output yahan dikhega...</div>
+
   <script>
-    function runCode() {
+    function parseStr(raw, ln) {
+      if (!raw.startsWith('<<') || !raw.endsWith('>>') || raw.length < 4) {
+        throw new Error(`VAJRA SyntaxError (Line ${ln}): Text ko '<<' aur '>>' mein lock karein.`);
+      }
+      const inner = raw.slice(2, -2);
+      if (inner.startsWith(' ') || inner.endsWith(' ')) {
+        throw new Error(`VAJRA SyntaxError (Line ${ln}): '<<' aur '>>' ke edges par space allowed nahi hai.`);
+      }
+      return inner;
+    }
+
+    function evalExpr(raw, vars, ln) {
+      raw = raw.trim();
+      if (raw.startsWith('ask<<')) {
+        const q = parseStr(raw.slice(3), ln);
+        const ans = window.prompt(q);
+        if (ans === null) return '';
+        return (!isNaN(Number(ans)) && ans.trim() !== '') ? Number(ans) : ans;
+      }
+      if (raw.startsWith('<<')) return parseStr(raw, ln);
+      const rm = raw.match(/^random\(\s*(\d+)\s*,\s*(\d+)\s*\)$/);
+      if (rm) return Math.floor(Math.random() * (Number(rm[2]) - Number(rm[1]) + 1)) + Number(rm[1]);
+      const mm = raw.match(/^(.+?)\s*([\+\-\*\/])\s*(.+)$/);
+      if (mm) {
+        const l = Number(evalExpr(mm[1], vars, ln));
+        const r = Number(evalExpr(mm[3], vars, ln));
+        if (mm[2] === '+') return l + r;
+        if (mm[2] === '-') return l - r;
+        if (mm[2] === '*') return l * r;
+        return r === 0 ? 0 : l / r;
+      }
+      if (!isNaN(Number(raw)) && raw !== '') return Number(raw);
+      if (raw in vars) return vars[raw];
+      throw new Error(`VAJRA NameError (Line ${ln}): '${raw}' define nahi hai.`);
+    }
+
+    async function runCode() {
       const out = document.getElementById('out');
       const lines = document.getElementById('code').value.split('\n');
       const vars = {}, logs = [];
+      out.style.color = '#38bdf8';
+      out.textContent = 'Running...';
+
       try {
         for (let i = 0; i < lines.length; i++) {
-          const raw = lines[i];
+          const ln = i + 1, raw = lines[i];
           if (!raw.trim() || raw.trim().startsWith('$')) continue;
-          if (raw.startsWith(' ') || raw.startsWith('\t')) throw new Error(`VAJRA IndentationError (Line ${i + 1}): Space allowed nahi hai!`);
+          if (raw.startsWith(' ') || raw.startsWith('\t')) {
+            throw new Error(`VAJRA IndentationError (Line ${ln}): Line ke shuru mein space allowed nahi hai!`);
+          }
           const line = raw.trim();
           if (line.startsWith('keep ')) {
-            const [k, rhs] = line.slice(5).split('=').map(s => s.trim());
-            const m = rhs.match(/^(.+?)\s*([\+\-\*\/])\s*(.+)$/);
-            if (m) {
-              const l = isNaN(Number(m[1])) ? Number(vars[m[1]]) : Number(m[1]);
-              const r = isNaN(Number(m[3])) ? Number(vars[m[3]]) : Number(m[3]);
-              vars[k] = m[2] === '+' ? l + r : m[2] === '-' ? l - r : m[2] === '*' ? l * r : l / r;
-            } else {
-              vars[k] = (rhs.startsWith('<<') && rhs.endsWith('>>')) ? rhs.slice(2, -2) : Number(rhs);
-            }
+            const rest = line.slice(5).trim(), eq = rest.indexOf('=');
+            if (eq === -1) throw new Error(`VAJRA SyntaxError (Line ${ln}): '=' missing hai.`);
+            const name = rest.slice(0, eq).trim();
+            if (name.includes(' ')) throw new Error(`VAJRA SyntaxError (Line ${ln}): Variable name '${name}' mein space allowed nahi hai!`);
+            vars[name] = evalExpr(rest.slice(eq + 1), vars, ln);
           } else if (line.startsWith('out ->')) {
-            const v = line.slice(6).trim();
-            if (v.startsWith('<<') && v.endsWith('>>')) logs.push(v.slice(2, -2));
-            else if (v in vars) logs.push(vars[v]);
-            else throw new Error(`VAJRA NameError (Line ${i + 1}): '${v}' nahi mila.`);
+            logs.push(evalExpr(line.slice(6), vars, ln));
+          } else if (line.startsWith('wait ')) {
+            const wm = line.slice(5).trim().match(/^(\d+(?:\.\d+)?)(ms|s)$/);
+            if (!wm) throw new Error(`VAJRA SyntaxError (Line ${ln}): Invalid wait time.`);
+            await new Promise(r => setTimeout(r, wm[2] === 's' ? Number(wm[1]) * 1000 : Number(wm[1])));
+          } else {
+            throw new Error(`VAJRA SyntaxError (Line ${ln}): Unknown command '${line}'`);
           }
         }
         out.style.color = '#4ade80';
