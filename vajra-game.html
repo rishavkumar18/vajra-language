@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VAJRA 2D Web Game Engine — Rishav Kumar</title>
+  <style>
+    body { font-family: monospace; background: #0f172a; color: #f8fafc; margin: 0; padding: 12px; text-align: center; }
+    h3 { color: #38bdf8; margin: 4px 0; }
+    canvas { background: #020617; border: 2px solid #38bdf8; border-radius: 8px; display: block; margin: 8px auto; max-width: 100%; }
+    textarea { width: 100%; height: 140px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 8px; font-size: 13px; border-radius: 8px; box-sizing: border-box; }
+    button { background: #22c55e; color: #052e16; font-weight: bold; border: none; padding: 10px; font-size: 15px; border-radius: 8px; margin-top: 8px; width: 100%; }
+  </style>
+</head>
+<body>
+  <h3>VAJRA (.vt) 2D Web Game Engine</h3>
+  <canvas id="gameCanvas" width="320" height="220"></canvas>
+  <textarea id="vtCode">$ VAJRA 2D Star Catcher Game
+keep playerX = 140
+keep starX = 150
+keep starY = 10
+keep speed = 3</textarea>
+  <button id="startBtn">▶ Play VAJRA Web Game</button>
+  <div id="status" style="color:#4ade80; margin-top:6px;">Tap canvas left/right to move!</div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let animId = null;
+
+    function parseVajraVars(code) {
+      const vars = { playerX: 140, starX: 150, starY: 10, speed: 3 };
+      const lines = code.split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        const raw = lines[i];
+        if (!raw.trim() || raw.trim().startsWith('$')) continue;
+        if (raw.startsWith(' ') || raw.startsWith('\t')) {
+          throw new Error(`VAJRA IndentationError (Line ${i + 1}): Indentation allowed nahi hai!`);
+        }
+        const line = raw.trim();
+        if (line.startsWith('keep ')) {
+          const rest = line.slice(5).trim();
+          const eq = rest.indexOf('=');
+          if (eq !== -1) {
+            vars[rest.slice(0, eq).trim()] = Number(rest.slice(eq + 1).trim());
+          }
+        }
+      }
+      return vars;
+    }
+
+    document.getElementById('startBtn').addEventListener('click', () => {
+      if (animId) cancelAnimationFrame(animId);
+      const status = document.getElementById('status');
+      let state;
+      try {
+        state = parseVajraVars(document.getElementById('vtCode').value);
+      } catch (e) {
+        status.style.color = '#f87171';
+        status.textContent = e.message;
+        return;
+      }
+
+      let score = 0;
+      status.style.color = '#4ade80';
+      status.textContent = 'Score: 0';
+
+      canvas.onclick = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const tapX = e.clientX - rect.left;
+        state.playerX += (tapX < rect.width / 2) ? -30 : 30;
+        if (state.playerX < 0) state.playerX = 0;
+        if (state.playerX > 270) state.playerX = 270;
+      };
+
+      function gameLoop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Star fall
+        state.starY += state.speed;
+        if (state.starY > 220) {
+          state.starY = 0;
+          state.starX = Math.floor(Math.random() * 290);
+        }
+
+        // Collision check
+        if (state.starY > 180 && Math.abs(state.starX - state.playerX) < 40) {
+          score += 10;
+          status.textContent = 'Score: ' + score;
+          state.starY = 0;
+          state.starX = Math.floor(Math.random() * 290);
+        }
+
+        // Draw Star & Player
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(state.starX, state.starY, 16, 16);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(state.playerX, 195, 50, 14);
+
+        animId = requestAnimationFrame(gameLoop);
+      }
+      gameLoop();
+    });
+  </script>
+</body>
+</html>

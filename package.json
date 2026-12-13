@@ -1,0 +1,11 @@
+{
+  "name": "vajra-lang",
+  "version": "1.0.0",
+  "description": "VAJRA (.vt) Zero-Indentation Programming Language by Rishav Kumar",
+  "main": "vajra.js",
+  "bin": {
+    "vajra": "./vajra.js"
+  },
+  "author": "Rishav Kumar",
+  "license": "MIT"
+}

@@ -1,0 +1,4 @@
+$ Mera Pehla Standalone VAJRA Program
+keep player = ask<<Enter player name>>
+out -> <<Welcome to VAJRA CLI Engine>>
+out -> player

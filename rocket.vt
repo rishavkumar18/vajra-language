@@ -1,0 +1,10 @@
+$ VAJRA Rocket Launch Timer
+out -> <<Preparing VAJRA Rocket...>>
+wait 1s
+out -> <<3>>
+wait 1s
+out -> <<2>>
+wait 1s
+out -> <<1>>
+wait 1s
+out -> <<LIFTOFF!>>

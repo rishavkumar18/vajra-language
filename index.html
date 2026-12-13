@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VAJRA (.vt) Online Compiler — By Rishav Kumar</title>
+  <style>
+    body { font-family: monospace; background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; }
+    h2 { color: #38bdf8; text-align: center; margin: 0 0 10px 0; }
+    textarea { width: 100%; height: 180px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 10px; font-size: 14px; border-radius: 8px; box-sizing: border-box; }
+    button { width: 100%; padding: 12px; background: #22c55e; color: #052e16; font-weight: bold; font-size: 16px; border: none; border-radius: 8px; margin-top: 8px; cursor: pointer; }
+    #out { background: #020617; border: 1px solid #1e293b; padding: 12px; border-radius: 8px; margin-top: 10px; min-height: 90px; color: #4ade80; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h2>VAJRA (.vt) Official Compiler</h2>
+  <textarea id="code">$ VAJRA Online Compiler
+keep a = 15
+keep b = 25
+keep total = a + b
+out -> <<Welcome to VAJRA Compiler!>>
+out -> total</textarea>
+  <button onclick="runCode()">▶ Run VAJRA Code</button>
+  <div id="out">Output yahan dikhega...</div>
+  <script>
+    function runCode() {
+      const out = document.getElementById('out');
+      const lines = document.getElementById('code').value.split('\n');
+      const vars = {}, logs = [];
+      try {
+        for (let i = 0; i < lines.length; i++) {
+          const raw = lines[i];
+          if (!raw.trim() || raw.trim().startsWith('$')) continue;
+          if (raw.startsWith(' ') || raw.startsWith('\t')) throw new Error(`VAJRA IndentationError (Line ${i + 1}): Space allowed nahi hai!`);
+          const line = raw.trim();
+          if (line.startsWith('keep ')) {
+            const [k, rhs] = line.slice(5).split('=').map(s => s.trim());
+            const m = rhs.match(/^(.+?)\s*([\+\-\*\/])\s*(.+)$/);
+            if (m) {
+              const l = isNaN(Number(m[1])) ? Number(vars[m[1]]) : Number(m[1]);
+              const r = isNaN(Number(m[3])) ? Number(vars[m[3]]) : Number(m[3]);
+              vars[k] = m[2] === '+' ? l + r : m[2] === '-' ? l - r : m[2] === '*' ? l * r : l / r;
+            } else {
+              vars[k] = (rhs.startsWith('<<') && rhs.endsWith('>>')) ? rhs.slice(2, -2) : Number(rhs);
+            }
+          } else if (line.startsWith('out ->')) {
+            const v = line.slice(6).trim();
+            if (v.startsWith('<<') && v.endsWith('>>')) logs.push(v.slice(2, -2));
+            else if (v in vars) logs.push(vars[v]);
+            else throw new Error(`VAJRA NameError (Line ${i + 1}): '${v}' nahi mila.`);
+          }
+        }
+        out.style.color = '#4ade80';
+        out.textContent = logs.join('\n') || 'Executed cleanly!';
+      } catch (e) {
+        out.style.color = '#f87171';
+        out.textContent = e.message;
+      }
+    }
+  </script>
+</body>
+</html>

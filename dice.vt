@@ -1,0 +1,9 @@
+$ VAJRA Secret Number Game
+keep secret = random(1, 5)
+keep guess = ask<<Guess a number between 1 and 5>>
+check guess is secret do
+out -> <<JACKPOT! You guessed it right!>>
+otherwise
+out -> <<Wrong guess! Secret number was:>>
+out -> secret
+---
