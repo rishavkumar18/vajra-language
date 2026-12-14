@@ -1,132 +1,49 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="google-site-verification" content="2wGWNE4BZP3xIpR8Ogo90ri7H2VXWzjrjwj9XnyfIRQ" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google-site-verification" content="2wGWNE4BZP3xIpR8Ogo90ri7H2VXWzjrjwj9XnyfIRQ">
 <title>VAJRA (.vt) Official Compiler</title>
 <style>
-body { font-family: monospace; background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; }
-h2 { color: #38bdf8; text-align: center; margin: 0 0 10px 0; }
-.presets { display: flex; gap: 6px; margin-bottom: 8px; }
-.presets button { flex: 1; padding: 8px; background: #1e293b; color: #38bdf8; border: 1px solid #334155; border-radius: 6px; }
-textarea { width: 100%; height: 190px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 10px; font-size: 14px; border-radius: 8px; box-sizing: border-box; }
-.run-btn { width: 100%; padding: 12px; background: #22c55e; color: #052e16; font-weight: bold; font-size: 16px; border: none; border-radius: 8px; margin-top: 8px; }
-#out { background: #020617; border: 1px solid #1e293b; padding: 12px; border-radius: 8px; margin-top: 10px; min-height: 70px; color: #4ade80; white-space: pre-wrap; }
+body{font-family:monospace;background:#0f172a;color:#f8fafc;padding:14px;margin:0}
+h2{color:#38bdf8;text-align:center}
+textarea{width:100%;height:190px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;padding:10px;font-size:14px;border-radius:8px;box-sizing:border-box}
+button{width:100%;padding:12px;background:#22c55e;color:#052e16;font-weight:bold;font-size:16px;border:none;border-radius:8px;margin-top:8px}
+pre{background:#020617;border:1px solid #1e293b;padding:12px;border-radius:8px;margin-top:10px;min-height:70px;color:#4ade80;white-space:pre-wrap}
 </style>
 </head>
 <body>
 <h2>VAJRA (.vt) Official Compiler</h2>
-<div class="presets">
-<button onclick="setP('full')">1. Full Demo</button>
-<button onclick="setP('game')">2. Dice Game</button>
-<button onclick="setP('calc')">3. Calculator</button>
-</div>
-<textarea id="code">$ VAJRA Language Demo by Rishav
-keep name = ask<<Enter your name>>
-out -> <<Hello>>
-out -> name
-keep age = ask<<Enter your age>>
-check age >= 18 do
-out -> <<Adult Mode Unlocked>>
-otherwise
-out -> <<Student Mode Active>>
----</textarea>
-<button class="run-btn" onclick="runVajra()">▶ Run VAJRA Code</button>
-<div id="out">Output yahan dikhega...</div>
+<textarea id="code">$ VAJRA Demo by Rishav
+keep x = 10
+keep y = 25
+out -> <<VAJRA Engine Active!>>
+out -> x + y</textarea>
+<button onclick="go()">Run VAJRA Code</button>
+<pre id="out">Output yahan dikhega...</pre>
 <script>
-EOFcat << 'EOF' > f2.txt
-const P = {
-full: "$ VAJRA Language Demo by Rishav\nkeep name = ask<<Enter your name>>\nout -> <<Hello>>\nout -> name\nkeep age = ask<<Enter your age>>\ncheck age >= 18 do\nout -> <<Adult Mode Unlocked>>\notherwise\nout -> <<Student Mode Active>>\n---",
-game: "$ VAJRA Dice Game\n/// 3\nkeep roll = random(1, 6)\nout -> roll\nwait 300ms\n---",
-calc: "$ VAJRA Calculator\nkeep a = ask<<First number>>\nkeep b = ask<<Second number>>\nkeep op = ask<<Operator (+, -, *, /)>>\ncheck op is <<+>> do\nout -> a + b\n---\ncheck op is <<->> do\nout -> a - b\n---\ncheck op is <<*>> do\nout -> a * b\n---\ncheck op is <</>> do\nout -> a / b\n---"
-};
-function setP(k) { document.getElementById('code').value = P[k]; }
-function str(s, ln) {
-if (!s.startsWith('<<') || !s.endsWith('>>') || s.length < 4) throw new Error('VAJRA SyntaxError (Line ' + ln + '): Use <<text>>');
-const v = s.slice(2, -2);
-if (v.startsWith(' ') || v.endsWith(' ')) throw new Error('VAJRA SyntaxError (Line ' + ln + '): No edge spaces in << >>');
-return v;
+function go(){
+const out=document.getElementById('out'),V={},L=[];
+try{
+document.getElementById('code').value.split('\n').forEach((r,i)=>{
+if(!r.trim()||r.trim()[0]==='$')return;
+if(r[0]===' '||r[0]==='\t')throw new Error('IndentationError Line '+(i+1));
+const l=r.trim();
+if(l.startsWith('keep ')){const p=l.slice(5).split('=');V[p[0].trim()]=evalV(p[1],V,i+1);}
+else if(l.startsWith('out ->'))L.push(evalV(l.slice(6),V,i+1));
+else throw new Error('SyntaxError Line '+(i+1));
+});
+out.style.color='#4ade80';out.textContent=L.join('\n')||'Done!';
+}catch(e){out.style.color='#f87171';out.textContent=e.message;}
 }
-function ev(s, vars, ln) {
-s = s.trim();
-if (s.startsWith('ask<<')) { const a = prompt(str(s.slice(3), ln)); return a === null ? '' : (!isNaN(Number(a)) && a.trim() !== '' ? Number(a) : a); }
-if (s.startsWith('<<')) return str(s, ln);
-const rm = s.match(/^random\(\s*(\d+)\s*,\s*(\d+)\s*\)$/);
-if (rm) return Math.floor(Math.random() * (Number(rm[2]) - Number(rm[1]) + 1)) + Number(rm[1]);
-const mm = s.match(/^(.+?)\s*([\+\-\*\/])\s*(.+)$/);
-if (mm) { const l = Number(ev(mm[1], vars, ln)), r = Number(ev(mm[3], vars, ln)); return mm[2] === '+' ? l + r : mm[2] === '-' ? l - r : mm[2] === '*' ? l * r : (r === 0 ? 0 : l / r); }
-if (!isNaN(Number(s)) && s !== '') return Number(s);
-if (s in vars) return vars[s];
-throw new Error('VAJRA NameError (Line ' + ln + '): ' + s + ' undefined');
-}
-const P = {
-full: "$ VAJRA Language Demo by Rishav\nkeep name = ask<<Enter your name>>\nout -> <<Hello>>\nout -> name\nkeep age = ask<<Enter your age>>\ncheck age >= 18 do\nout -> <<Adult Mode Unlocked>>\notherwise\nout -> <<Student Mode Active>>\n---",
-game: "$ VAJRA Dice Game\n/// 3\nkeep roll = random(1, 6)\nout -> roll\nwait 300ms\n---",
-calc: "$ VAJRA Calculator\nkeep a = ask<<First number>>\nkeep b = ask<<Second number>>\nkeep op = ask<<Operator (+, -, *, /)>>\ncheck op is <<+>> do\nout -> a + b\n---\ncheck op is <<->> do\nout -> a - b\n---\ncheck op is <<*>> do\nout -> a * b\n---\ncheck op is <</>> do\nout -> a / b\n---"
-};
-function setP(k) { document.getElementById('code').value = P[k]; }
-function str(s, ln) {
-if (!s.startsWith('<<') || !s.endsWith('>>') || s.length < 4) throw new Error('VAJRA SyntaxError (Line ' + ln + '): Use <<text>>');
-const v = s.slice(2, -2);
-if (v.startsWith(' ') || v.endsWith(' ')) throw new Error('VAJRA SyntaxError (Line ' + ln + '): No edge spaces in << >>');
-return v;
-}
-function ev(s, vars, ln) {
-s = s.trim();
-if (s.startsWith('ask<<')) { const a = prompt(str(s.slice(3), ln)); return a === null ? '' : (!isNaN(Number(a)) && a.trim() !== '' ? Number(a) : a); }
-if (s.startsWith('<<')) return str(s, ln);
-const rm = s.match(/^random\(\s*(\d+)\s*,\s*(\d+)\s*\)$/);
-if (rm) return Math.floor(Math.random() * (Number(rm[2]) - Number(rm[1]) + 1)) + Number(rm[1]);
-const mm = s.match(/^(.+?)\s*([\+\-\*\/])\s*(.+)$/);
-if (mm) { const l = Number(ev(mm[1], vars, ln)), r = Number(ev(mm[3], vars, ln)); return mm[2] === '+' ? l + r : mm[2] === '-' ? l - r : mm[2] === '*' ? l * r : (r === 0 ? 0 : l / r); }
-if (!isNaN(Number(s)) && s !== '') return Number(s);
-if (s in vars) return vars[s];
-throw new Error('VAJRA NameError (Line ' + ln + '): ' + s + ' undefined');
-}
-async function runVajra() {
-const out = document.getElementById('out'), vars = {}, logs = [];
-out.style.color = '#38bdf8'; out.textContent = 'Running...';
-try {
-const lines = document.getElementById('code').value.split('\n'), tok = [];
-for (let i = 0; i < lines.length; i++) {
-const ln = i + 1, raw = lines[i];
-if (!raw.trim() || raw.trim().startsWith('$')) continue;
-if (raw.startsWith(' ') || raw.startsWith('\t')) throw new Error('VAJRA IndentationError (Line ' + ln + '): Space not allowed');
-const l = raw.trim();
-if (l.startsWith('keep ')) { const eq = l.indexOf('='); tok.push({ t: 'K', n: l.slice(5, eq).trim(), e: l.slice(eq + 1), ln }); }
-else if (l.startsWith('out ->')) tok.push({ t: 'O', e: l.slice(6), ln });
-else if (l.startsWith('wait ')) { const m = l.slice(5).trim().match(/^(\d+)(ms|s)$/); tok.push({ t: 'W', ms: m[2] === 's' ? m[1] * 1000 : Number(m[1]), ln }); }
-else if (l.startsWith('check ') && l.endsWith(' do')) { const m = l.slice(6, -3).trim().match(/^(.+?)\s+(is not|is|>=|<=|>|<)\s+(.+)$/); tok.push({ t: 'C', l: m[1], op: m[2], r: m[3], ln }); }
-else if (l === 'otherwise') tok.push({ t: 'E', ln });
-else if (l.startsWith('///')) tok.push({ t: 'L', c: Number(l.slice(3).trim()), ln });
-else if (l === '---') tok.push({ t: 'X', ln });
-else throw new Error('VAJRA SyntaxError (Line ' + ln + '): ' + l);
-}
-let p = 0;
-function walk(stop) {
-const b = [];
-while (p < tok.length) {
-const x = tok[p];
-if (stop.includes(x.t)) return b;
-if ('KOW'.includes(x.t)) { b.push(x); p++; }
-else if (x.t === 'L') { p++; const lb = walk(['X']); p++; b.push({ t: 'LN', c: x.c, lb }); }
-else if (x.t === 'C') { p++; const tb = walk(['E', 'X']); let eb = []; if (tok[p] && tok[p].t === 'E') { p++; eb = walk(['X']); } p++; b.push({ t: 'CN', l: x.l, op: x.op, r: x.r, tb, eb, ln: x.ln }); }
-}
-return b;
-}
-async function run(ns) {
-for (const n of ns) {
-if (n.t === 'K') vars[n.n] = ev(n.e, vars, n.ln);
-else if (n.t === 'O') logs.push(ev(n.e, vars, n.ln));
-else if (n.t === 'W') await new Promise(r => setTimeout(r, n.ms));
-else if (n.t === 'LN') { for (let i = 0; i < n.c; i++) await run(n.lb); }
-else if (n.t === 'CN') { const a = ev(n.l, vars, n.ln), b = ev(n.r, vars, n.ln), ok = (n.op === 'is' && a === b) || (n.op === 'is not' && a !== b) || (n.op === '>' && a > b) || (n.op === '<' && a < b) || (n.op === '>=' && a >= b) || (n.op === '<=' && a <= b); await run(ok ? n.tb : n.eb); }
-}
-}
-await run(walk([]));
-out.style.color = '#4ade80'; out.textContent = logs.join('\n') || 'Done!';
-} catch (err) { out.style.color = '#f87171'; out.textContent = err.message; }
+function evalV(s,V,ln){
+s=s.trim();
+if(s.startsWith('<<')&&s.endsWith('>>'))return s.slice(2,-2);
+if(s.includes('+')){const p=s.split('+');return Number(evalV(p[0],V,ln))+Number(evalV(p[1],V,ln));}
+if(!isNaN(Number(s)))return Number(s);
+if(s in V)return V[s];
+throw new Error('NameError Line '+ln+': '+s);
 }
 </script>
 </body>
