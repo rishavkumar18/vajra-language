@@ -13,5 +13,4 @@ $ VAJRA Program Example
 keep user = ask<<Enter name your>>
 out -> <<Welcome VAJRA to>>
 out -> user
-cd ~/vajra-lang && ls && git status
 
